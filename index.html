@@ -1,14 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Private Voice Room</title>
 
 <style>
-
 body{
-font-family: Arial;
+font-family:Arial;
 background:#111;
 color:white;
 text-align:center;
@@ -43,7 +41,6 @@ color:white;
 }
 
 </style>
-
 </head>
 
 <body>
@@ -52,7 +49,7 @@ color:white;
 
 <div id="signal"></div>
 
-<p id="status">Connecting...</p>
+<p id="status">Starting...</p>
 
 <button id="muteBtn">Unmute</button>
 <br>
@@ -62,9 +59,9 @@ color:white;
 
 <script>
 
-const room = location.hash.substring(1) || "default";
+const room = location.hash.substring(1) || "room";
 
-let peer = new Peer();
+let peer;
 let call;
 let localStream;
 let muted = true;
@@ -79,16 +76,14 @@ localStream = await navigator.mediaDevices.getUserMedia({audio:true});
 
 localStream.getAudioTracks()[0].enabled = false;
 
-peer.on("open", id=>{
+peer = new Peer();
 
+peer.on("open", id=>{
 statusText.innerText = "Your ID: " + id;
 
-if(room){
-
-connectToRoom(room);
-
+if(room !== id){
+tryCall(room);
 }
-
 });
 
 peer.on("call", incomingCall=>{
@@ -96,9 +91,7 @@ peer.on("call", incomingCall=>{
 incomingCall.answer(localStream);
 
 incomingCall.on("stream", remoteStream=>{
-
 playAudio(remoteStream);
-
 });
 
 call = incomingCall;
@@ -107,23 +100,15 @@ call = incomingCall;
 
 }
 
-function connectToRoom(room){
+function tryCall(target){
 
-let roomPeer = new Peer(room);
-
-roomPeer.on("open", ()=>{
-
-let c = peer.call(room, localStream);
+let c = peer.call(target, localStream);
 
 c.on("stream", remoteStream=>{
-
 playAudio(remoteStream);
-
 });
 
 call = c;
-
-});
 
 }
 
@@ -154,13 +139,9 @@ muteBtn.innerText = muted ? "Unmute" : "Mute";
 document.getElementById("toggleSignal").onclick = ()=>{
 
 if(signal.style.background=="green"){
-
 signal.style.background="red";
-
 }else{
-
 signal.style.background="green";
-
 }
 
 }
@@ -170,5 +151,4 @@ start();
 </script>
 
 </body>
-
 </html>
