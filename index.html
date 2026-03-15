@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private Voice Room</title>
+
+<style>
+
+body{
+font-family: Arial;
+background:#111;
+color:white;
+text-align:center;
+padding-top:40px;
+}
+
+#signal{
+width:35px;
+height:35px;
+border-radius:50%;
+background:red;
+margin:auto;
+margin-bottom:20px;
+}
+
+button{
+padding:14px 22px;
+font-size:16px;
+margin:10px;
+border:none;
+border-radius:8px;
+}
+
+#muteBtn{
+background:#3498db;
+color:white;
+}
+
+#toggleSignal{
+background:#444;
+color:white;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>Private Voice Room</h2>
+
+<div id="signal"></div>
+
+<p id="status">Connecting...</p>
+
+<button id="muteBtn">Unmute</button>
+<br>
+<button id="toggleSignal">Toggle Signal</button>
+
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+<script>
+
+const room = location.hash.substring(1) || "default";
+
+let peer = new Peer();
+let call;
+let localStream;
+let muted = true;
+
+const statusText = document.getElementById("status");
+const muteBtn = document.getElementById("muteBtn");
+const signal = document.getElementById("signal");
+
+async function start(){
+
+localStream = await navigator.mediaDevices.getUserMedia({audio:true});
+
+localStream.getAudioTracks()[0].enabled = false;
+
+peer.on("open", id=>{
+
+statusText.innerText = "Your ID: " + id;
+
+if(room){
+
+connectToRoom(room);
+
+}
+
+});
+
+peer.on("call", incomingCall=>{
+
+incomingCall.answer(localStream);
+
+incomingCall.on("stream", remoteStream=>{
+
+playAudio(remoteStream);
+
+});
+
+call = incomingCall;
+
+});
+
+}
+
+function connectToRoom(room){
+
+let roomPeer = new Peer(room);
+
+roomPeer.on("open", ()=>{
+
+let c = peer.call(room, localStream);
+
+c.on("stream", remoteStream=>{
+
+playAudio(remoteStream);
+
+});
+
+call = c;
+
+});
+
+}
+
+function playAudio(stream){
+
+let audio = new Audio();
+
+audio.srcObject = stream;
+
+audio.play();
+
+statusText.innerText = "Connected";
+
+}
+
+muteBtn.onclick = ()=>{
+
+if(!localStream) return;
+
+muted = !muted;
+
+localStream.getAudioTracks()[0].enabled = !muted;
+
+muteBtn.innerText = muted ? "Unmute" : "Mute";
+
+}
+
+document.getElementById("toggleSignal").onclick = ()=>{
+
+if(signal.style.background=="green"){
+
+signal.style.background="red";
+
+}else{
+
+signal.style.background="green";
+
+}
+
+}
+
+start();
+
+</script>
+
+</body>
+
+</html>
